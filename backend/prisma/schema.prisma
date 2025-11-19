@@ -1,0 +1,113 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model users {
+  id            Int        @id @default(autoincrement())
+  username      String      @unique
+  full_name     String
+  email         String     @unique
+  password      String
+  photo_profile String?
+  bio           String?
+  created_at    DateTime   @default(now())
+  created_by    Int?
+  updated_at    DateTime   @updatedAt
+  updated_by    Int?
+
+  // Relations
+  threads       threads[]  @relation("UserThreads")
+  replies       replies[]
+  likes         likes[]
+  followers     following[] @relation("Followers")
+  following     following[] @relation("Following")
+}
+
+model threads {
+  id                Int        @id @default(autoincrement())
+  content           String
+  image             String?
+  number_of_replies Int?
+  created_at        DateTime   @default(now())
+  created_by        Int?       // optional
+  updated_at        DateTime   @updatedAt
+  updated_by        Int?
+
+  // Relations
+  user   users?   @relation("UserThreads", fields: [created_by], references: [id], onDelete: Cascade)
+  replies replies[]
+  likes   likes[]
+}
+
+
+model replies {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  thread_id  Int
+  image      String?
+  content    String
+  created_at DateTime @default(now())
+  created_by Int?
+  updated_at DateTime @updatedAt
+  updated_by Int?
+
+  // Relations
+  user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  thread threads @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+}
+
+
+model likes {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  thread_id  Int
+  created_at DateTime @default(now())
+  created_by Int?
+  updated_at DateTime @updatedAt
+  updated_by Int?
+
+  // Relations
+  user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  thread threads @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, thread_id]) // 1 user hanya bisa like 1 thread sekali
+}
+
+
+model following {
+  id          Int      @id @default(autoincrement())
+  following_id Int
+  follower_id Int
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // user yang di-follow
+  following users @relation("Following", fields: [following_id], references: [id], onDelete: Cascade)
+
+  // user yang follow
+  follower  users @relation("Followers", fields: [follower_id], references: [id], onDelete: Cascade)
+
+  @@unique([following_id, follower_id]) // 1 user follow 1 user hanya sekali
+}
+
+
+
+
+
+/*model Comment {
+  id         Int      @id @default(autoincrement())
+  content    String
+  created_at DateTime @default(now())
+
+  post_id Int
+  user_id Int
+
+  post Post @relation(fields: [post_id], references: [id])
+  user User @relation(fields: [user_id], references: [id])
+}*/
+

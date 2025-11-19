@@ -1,0 +1,21 @@
+routes → menentukan endpoint
+
+controllers → logika request/response
+
+services → business logic (clean, reusable)
+
+models → tabel database
+
+middleware → auth, upload, error handling
+
+utils → helper seperti JWT, hashing
+
+uploads → untuk foto profil, cover, dan gambar postingan
+
+dist → hasil build
+
+instal : npm install express cors , npm install --save-dev typescript ts-node-dev @types/node @types/express @types/cors
+
+npx tsc --init, npm install prisma @prisma/client , npx prisma init , npm install bcrypt , npm install --save-dev @types/bcrypt
+
+npm install jsonwebtoken , npm install multer , npm install --save-dev @types/multer

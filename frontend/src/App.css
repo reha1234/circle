@@ -1,0 +1,20 @@
+/* Reset styling default */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Set font default jadi mirip desain */
+body {
+  background-color: #111;
+  color: #e5e5e5;
+  font-family: sans-serif;
+  font-size: 13px;
+}
+
+/* Hilangkan scrollbar agar clean */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}

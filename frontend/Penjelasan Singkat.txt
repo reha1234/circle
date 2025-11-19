@@ -1,0 +1,34 @@
+instal : npm install , npm install axios , npm install axios react-router-dom , 
+
+npm install -D tailwindcss postcss autoprefixer , npm i -D tailwindcss@3.3.2 postcss autoprefixer
+
+npm audit fix
+
+
+asset → gambar, font, icon
+
+components → reusable UI components
+
+feature → fitur
+
+models → tabel database
+
+pages → halaman utama
+
+hooks → custom hooks
+
+context → global state
+
+lib → axios setup, fetch helpers
+
+router → React Router 
+
+store → Zustand / Redux
+
+
+
+
+FeedPages.tsx  → memakai Layout + Sidebar + RightSidebar + Feed
+Feed.tsx       → mengambil list post (dummy)
+post.tsx       → menampilkan 1 post
+types/Post.ts  → interface Post

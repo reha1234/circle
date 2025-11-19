@@ -1,0 +1,53 @@
+User → Frontend → Backend → Database → Backend → Frontend
+
+Contoh alur:
+
+1. Login
+
+React → axios → /auth/login → JWT → simpan ke localStorage → context Auth
+
+2. Feed / Timeline
+
+React → axios → /posts/feed → tampilkan PostCard menggunakan map()
+
+3. Upload Foto
+
+React → axios (FormData) → /posts/create → multer → simpan file di /uploads
+
+4. Comment
+
+React → axios → /comments/create
+
+Kalau bingung :
+LANGKAH 1 — Mulai dari AUTH (Register, Login, JWT)
+Backend:
+POST /auth/register
+POST /auth/login
+Generate JWT
+Hash password
+Middleware verify token
+
+Frontend:
+Halaman Login & Register
+Simpan JWT di localStorage
+Context untuk auth state
+
+LANGKAH 2 — Buat Halaman Home / Feed
+Navbar
+Sidebar
+Feed postingan
+LANGKAH 3 — Fitur Create Post (Upload Text & Foto)
+POST /posts
+Upload file (pakai multer)
+Save ke folder /uploads
+LANGKAH 4 — Profile Page
+/users/:id
+/users/me
+Update profile (name, bio, avatar)
+---
+LANGKAH 5 — Comment
+LANGKAH 6 — Friends / Follow
+LANGKAH 7 — Real-time Chat (Socket.io)
+LANGKAH 8 — Notification
+LANGKAH 9 — Dark Mode
+LANGKAH 10 — Deploy (VPS / Render / Railway)
