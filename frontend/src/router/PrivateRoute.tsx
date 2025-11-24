@@ -13,8 +13,8 @@ const PrivateRoute = ({ children }: PrivateRouteProps) => {
   }
 
   if (!user) {
-    // Redirect ke login jika tidak authenticated
-    return <Navigate to="/login" replace />;
+    // Redirect ke login jika tidak authenticated, kirim state
+    return <Navigate to="/login?redirected=true" replace />;
   }
 
   return <>{children}</>;

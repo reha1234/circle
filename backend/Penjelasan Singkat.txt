@@ -19,3 +19,13 @@ instal : npm install express cors , npm install --save-dev typescript ts-node-de
 npx tsc --init, npm install prisma @prisma/client , npx prisma init , npm install bcrypt , npm install --save-dev @types/bcrypt
 
 npm install jsonwebtoken , npm install multer , npm install --save-dev @types/multer
+
+
+POST /follow/user/:userId/toggle     - Follow/Unfollow user
+GET  /follow/user/:userId/check      - Check follow status
+GET  /follow/user/:userId/followers  - Get user's followers  
+GET  /follow/user/:userId/following  - Get user's following
+GET  /follow/profile/suggested       - Get suggested users
+GET  /follow/profile/my-followers    - Get my followers
+GET  /follow/profile/my-following    - Get my following
+GET  /follow/profile/my-stats        - Get my stats

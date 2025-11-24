@@ -1,49 +1,76 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom"; // ✅ Tambah useNavigate
 import InputFloating from "../components/InputFloating";
+import api from "../lib/axios";
+import axios from "axios";
 
 export default function Register() {
+  const [username, setUsername] = useState("");
   const [fullname, setFullname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false); // ✅ Tambah loading state
+  const navigate = useNavigate(); // ✅ Untuk redirect
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setIsLoading(true);
 
+    // Validations
     if (password !== confirmPassword) {
-      setErrorMessage("Password and Confirm Password do not match.");
+      setErrorMessage("Passwords do not match.");
+      setIsLoading(false);
       return;
     }
 
-    console.log({ fullname, email, password, confirmPassword });
+    if (password.length < 6) {
+      setErrorMessage("Password must be at least 6 characters.");
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      console.log("📤 Sending registration:", { username, fullname, email });
+
+      // ✅ Sesuaikan dengan backend expectations
+      const response = await api.post("/auth/register", {
+        username,
+        full_name: fullname, // ✅ Backend expect full_name (dengan underscore)
+        email,
+        password,
+      });
+
+      console.log("📥 Registration response:", response.data);
+
+      if (response.data.ok) {
+        // ✅ Redirect ke login dengan success message
+        navigate("/login", {
+          state: { message: "Registration successful! Please login." },
+        });
+      } else {
+        setErrorMessage(response.data.message || "Registration failed");
+      }
+    } catch (err: unknown) {
+      console.error("❌ Registration error:", err);
+
+      if (axios.isAxiosError(err)) {
+        setErrorMessage(err.response?.data?.message || "Registration failed");
+      } else {
+        setErrorMessage("Unexpected error occurred");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center relative overflow-hidden px-4 text-white">
-      {/* Top Glow */}
-      <div
-        className="
-        absolute w-[480px] h-[480px] 
-        bg-green-500/20 
-        rounded-full -top-48 -left-32 
-        blur-3xl
-      "
-      ></div>
+      <div className="absolute w-[480px] h-[480px] bg-green-500/20 rounded-full -top-48 -left-32 blur-3xl"></div>
+      <div className="absolute w-[520px] h-[520px] bg-green-400/10 rounded-full -bottom-40 right-0 blur-[90px]"></div>
 
-      {/* Bottom Glow – dibuat lebih besar */}
-      <div
-        className="
-        absolute w-[520px] h-[520px] 
-        bg-green-400/10 
-        rounded-full -bottom-40 right-0 
-        blur-[90px]
-      "
-      ></div>
-
-      {/* Card */}
       <div className="w-full max-w-sm bg-[#111] border border-[#222] rounded-2xl shadow-xl p-8 relative z-10">
         <h1 className="text-green-400 font-bold text-2xl mb-1 text-center">
           circle
@@ -54,7 +81,15 @@ export default function Register() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <InputFloating
-            label="Fullname"
+            label="Username"
+            name="username"
+            required
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+
+          <InputFloating
+            label="Full Name"
             name="fullname"
             required
             value={fullname}
@@ -94,8 +129,12 @@ export default function Register() {
             </div>
           )}
 
-          <button className="w-full py-[9px] rounded-full bg-green-500 hover:bg-green-600 transition font-semibold text-black">
-            Create Account
+          <button
+            type="submit"
+            className="w-full py-[9px] rounded-full bg-green-500 hover:bg-green-600 transition font-semibold text-black disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isLoading}
+          >
+            {isLoading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 

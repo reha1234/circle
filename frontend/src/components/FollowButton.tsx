@@ -1,43 +1,80 @@
 import { useState, useEffect } from "react";
 import api from "../lib/axios";
+import { useAuth } from "../hooks/useAuth";
 
-export default function FollowButton({ userId }: { userId: number }) {
-  const [isFollowed, setIsFollowed] = useState(false);
+interface FollowButtonProps {
+  userId: number;
+  small?: boolean;
+}
 
+export default function FollowButton({
+  userId,
+  small = false,
+}: FollowButtonProps) {
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
+
+  // Check follow status
   const checkFollowStatus = async () => {
-    const res = await api.get(`/follow/${userId}/followers`);
-    const me = JSON.parse(localStorage.getItem("user")!);
+    if (!user) return;
 
-    setIsFollowed(res.data.some((f: any) => f.follower.id === me.id));
+    try {
+      // ✅ Sesuai endpoint backend kita: /follow/user/:userId/check
+      const response = await api.get(`/follow/user/${userId}/check`);
+      setIsFollowing(response.data.following);
+    } catch (error) {
+      console.error("Error checking follow status:", error);
+    }
   };
 
   useEffect(() => {
     checkFollowStatus();
-  }, []);
+  }, [userId, user]);
 
-  const follow = async () => {
-    await api.post(`/follow/${userId}`);
-    setIsFollowed(true);
+  // Toggle follow/unfollow
+  const toggleFollow = async () => {
+    if (isLoading || !user) return;
+
+    setIsLoading(true);
+    try {
+      // ✅ Sesuai endpoint backend kita: /follow/user/:userId/toggle
+      const response = await api.post(`/follow/user/${userId}/toggle`);
+
+      // ✅ Response dari backend: { following: true/false }
+      setIsFollowing(response.data.following);
+    } catch (error) {
+      console.error("Error toggling follow:", error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const unfollow = async () => {
-    await api.delete(`/follow/${userId}`);
-    setIsFollowed(false);
-  };
+  // Jangan tampilkan button untuk diri sendiri
+  if (user?.id === userId) {
+    return null;
+  }
 
-  if (isFollowed)
-    return (
-      <button className="bg-gray-300 px-4 py-2 rounded-lg" onClick={unfollow}>
-        Unfollow
-      </button>
-    );
+  // Style classes berdasarkan size dan state
+  const getButtonClass = () => {
+    const baseClass =
+      "font-semibold rounded-full transition duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50";
+    const sizeClass = small ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm";
+
+    if (isFollowing) {
+      return `${baseClass} ${sizeClass} bg-neutral-700 hover:bg-neutral-600 text-white border border-neutral-600`;
+    } else {
+      return `${baseClass} ${sizeClass} bg-green-500 hover:bg-green-600 text-white`;
+    }
+  };
 
   return (
     <button
-      className="bg-blue-600 text-white px-4 py-2 rounded-lg"
-      onClick={follow}
+      onClick={toggleFollow}
+      disabled={isLoading}
+      className={getButtonClass()}
     >
-      Follow
+      {isLoading ? "..." : isFollowing ? "Following" : "Follow"}
     </button>
   );
 }

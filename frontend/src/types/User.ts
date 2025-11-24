@@ -1,9 +1,16 @@
-// src/types/user.ts
+// src/types/User.ts
 export interface User {
   id: string;
+  name: string;
   username: string;
   email: string;
-  name: string;
-  avatar?: string | null;
-  // tambahkan properti lain yang ada di user Anda
+  avatar?: string;
+  bio?: string;
+  coverImage?: string;
+  followersCount?: number;
+  followingCount?: number;
+  postsCount?: number;
+  isVerified?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

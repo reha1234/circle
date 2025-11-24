@@ -1,18 +1,18 @@
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  
+}
 model users {
   id            Int        @id @default(autoincrement())
   username      String      @unique
   full_name     String
   email         String     @unique
-  password      String
+  password      String  
   photo_profile String?
   bio           String?
   created_at    DateTime   @default(now())
@@ -24,8 +24,8 @@ model users {
   threads       threads[]  @relation("UserThreads")
   replies       replies[]
   likes         likes[]
-  followers     following[] @relation("Followers")
-  following     following[] @relation("Following")
+  followers     following[] @relation("Followers") // USER INI di-FOLLOW
+  following     following[] @relation("Following") // USER INI MEM-FOLLOW
 }
 
 model threads {
@@ -34,7 +34,7 @@ model threads {
   image             String?
   number_of_replies Int?
   created_at        DateTime   @default(now())
-  created_by        Int?       // optional
+  created_by        Int?      // optional
   updated_at        DateTime   @updatedAt
   updated_by        Int?
 
@@ -47,7 +47,7 @@ model threads {
 
 model replies {
   id         Int      @id @default(autoincrement())
-  user_id    Int      @unique
+  user_id    Int      
   thread_id  Int
   image      String?
   content    String
@@ -64,7 +64,7 @@ model replies {
 
 model likes {
   id         Int      @id @default(autoincrement())
-  user_id    Int      @unique
+  user_id    Int      
   thread_id  Int
   created_at DateTime @default(now())
   created_by Int?
@@ -94,20 +94,3 @@ model following {
 
   @@unique([following_id, follower_id]) // 1 user follow 1 user hanya sekali
 }
-
-
-
-
-
-/*model Comment {
-  id         Int      @id @default(autoincrement())
-  content    String
-  created_at DateTime @default(now())
-
-  post_id Int
-  user_id Int
-
-  post Post @relation(fields: [post_id], references: [id])
-  user User @relation(fields: [user_id], references: [id])
-}*/
-

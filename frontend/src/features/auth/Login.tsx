@@ -21,11 +21,13 @@ function isApiError(
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
 
     try {
       const res = await api.post("/auth/login", { username, password });
@@ -34,23 +36,19 @@ export default function Login() {
         login(res.data.token, res.data.user);
         navigate("/home");
       } else {
-        alert(res.data.message);
+        setErrorMessage("Email/Password Salah");
       }
     } catch (err: unknown) {
-      if (isApiError(err)) {
-        alert(err.response.data.message);
-      } else if (err instanceof Error) {
-        alert(err.message);
-      } else {
-        alert("Login gagal");
-      }
+      setErrorMessage("Email/Password Salah");
     }
   };
 
   return (
     <div className="max-w-sm mx-auto mt-20">
       <h2 className="text-xl font-bold mb-4">Login</h2>
-
+      {errorMessage && (
+        <div className="text-red-500 mb-2 text-sm">{errorMessage}</div>
+      )}
       <form onSubmit={handleLogin} className="space-y-3">
         <input
           type="text"
@@ -68,7 +66,10 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button className="w-full bg-blue-600 text-white py-2 rounded">
+        <button
+          type="submit"
+          className="w-full bg-blue-600 text-white py-2 rounded"
+        >
           Login
         </button>
       </form>

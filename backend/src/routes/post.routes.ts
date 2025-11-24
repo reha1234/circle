@@ -3,7 +3,7 @@ import { upload } from "../config/multer";
 import { createPost, getPosts } from "../controllers/post.controller";
 import { auth } from "../middlewares/auth";
 import { prisma } from "../lib/prisma";
-import { authenticate } from "../middleware/auth";
+import { authenticate } from "../middlewares/auth";
 
 const router = Router();
 

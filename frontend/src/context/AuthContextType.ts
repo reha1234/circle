@@ -1,8 +1,13 @@
 // Blueprint atau tipe data untuk isi AuthContext
+// src/context/AuthContextType.ts
 export interface User {
-  id: string;
+  id: number; // ✅ Backend pakai number, bukan string
   username: string;
   email: string;
+  full_name: string; // ✅ Dari backend
+  photo_profile?: string | null; // ✅ Dari backend
+  bio?: string | null; // ✅ Dari backend
+  created_at?: string; // ✅ Dari backend
 }
 
 export interface AuthContextType {
@@ -21,4 +26,5 @@ export interface LoginCredentials {
 export interface LoginResponse {
   token: string;
   user: User;
+  message?: string; // ✅ Sesuai backend response
 }

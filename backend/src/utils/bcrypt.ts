@@ -1,10 +1,14 @@
 //hash password
 import bcrypt from "bcrypt";
 
-export const hashPassword = (password: string) => {
-  return bcrypt.hash(password, 10);
+export const hashPassword = async (password: string): Promise<string> => {
+  const saltRounds = 10;
+  return await bcrypt.hash(password, saltRounds);
 };
 
-export const comparePassword = (password: string, hash: string) => {
-  return bcrypt.compare(password, hash);
+export const comparePassword = async (
+  password: string,
+  hash: string
+): Promise<boolean> => {
+  return await bcrypt.compare(password, hash);
 };

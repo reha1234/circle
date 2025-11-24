@@ -1,7 +1,9 @@
+// FE/src/context/AuthProvider.tsx - UPDATE
 import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { AuthContextType, User } from "./AuthContextType";
-import { AuthContext } from "./AuthContext"; // Import dari AuthContext.ts
+import { AuthContext } from "./AuthContext";
+import { socketService } from "../services/socket.service"; // ✅ IMPORT BARU
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -21,6 +23,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         if (savedToken && savedUser) {
           setToken(savedToken);
           setUser(JSON.parse(savedUser));
+
+          // ✅ WEBSOCKET CONNECT - BARU DITAMBAH
+          socketService.connect(savedToken);
         }
       } catch (error) {
         console.error("Error initializing auth state:", error);
@@ -39,9 +44,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setUser(newUser);
     localStorage.setItem("token", newToken);
     localStorage.setItem("user", JSON.stringify(newUser));
+
+    // ✅ WEBSOCKET CONNECT SETELAH LOGIN - BARU DITAMBAH
+    socketService.connect(newToken);
   };
 
   const logout = () => {
+    // ✅ WEBSOCKET DISCONNECT SEBELUM LOGOUT - BARU DITAMBAH
+    socketService.disconnect();
+
     setToken(null);
     setUser(null);
     localStorage.removeItem("token");

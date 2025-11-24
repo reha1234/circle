@@ -4,9 +4,9 @@ import ProfileComponent from "./ProfileComponent"; // gunakan existing
 import FollowButton from "./FollowButton"; // ada di components/
 
 const fakeSuggestions = [
-  { id: 1, name: "Alya Fitri", username: "alya" },
-  { id: 2, name: "Rizal", username: "rizal" },
-  { id: 3, name: "Sinta", username: "sinta" },
+  { id: 1, name: "Juni", username: "juni" },
+  { id: 2, name: "Juli", username: "juli" },
+  { id: 3, name: "Agus", username: "Agus" },
 ];
 
 export default function CircleRightSidebar() {

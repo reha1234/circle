@@ -1,105 +1,127 @@
-// src/components/CreatePost.tsx
+// FE/src/components/CreatePost.tsx - FIXED VERSION
 import { useState } from "react";
-import api from "../lib/axios";
+
+interface CreatePostProps {
+  onPostCreated: (content: string, image: File | null) => void; // ✅ WAJIB ADA
+  onClose: () => void;
+}
 
 export default function CreatePost({
   onPostCreated,
-}: {
-  onPostCreated: () => void;
-}) {
+  onClose,
+}: CreatePostProps) {
   const [content, setContent] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-
-  // Toggle untuk show/hide form
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   const handleCreate = async () => {
     if (!content && !image) return;
+
+    console.log("🔵 [CreatePost] handleCreate TRIGGERED");
+    console.log("📝 [CreatePost] Content:", content);
+    console.log("🖼️ [CreatePost] Image file:", image);
+    console.log("📊 [CreatePost] Image details:", {
+      name: image?.name,
+      type: image?.type,
+      size: image?.size,
+    });
+
     setLoading(true);
 
-    const form = new FormData();
-    form.append("content", content);
-    if (image) form.append("image", image);
-
     try {
-      await api.post("/posts", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      console.log("🎯 [CreatePost] Calling onPostCreated...");
+
+      await onPostCreated(content, image);
+
+      console.log("✅ [CreatePost] onPostCompleted completed");
 
       setContent("");
       setImage(null);
-      setOpen(false); // Tutup form setelah post
-      onPostCreated();
+      handleClose();
     } catch (err) {
-      console.error(err);
+      console.error("❌ [CreatePost] Error in handleCreate:", err);
+      alert("Failed to create post");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
-  return (
-    <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl mb-4">
-      {/* BUTTON OPEN FORM */}
-      {!open && (
-        <button
-          onClick={() => setOpen(true)}
-          className="w-full text-left p-3 bg-neutral-800 rounded-xl text-gray-300 hover:bg-neutral-700"
-        >
-          ✏️ Buat Postingan
-        </button>
-      )}
+  const handleClose = () => {
+    setOpen(false);
+    onClose();
+  };
 
-      {/* FORM INPUT (hanya muncul jika open = true) */}
-      {open && (
-        <div className="space-y-3">
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-xl w-full max-w-md">
+        <div className="p-4 border-b border-neutral-800">
+          <h3 className="text-lg font-semibold">Create Post</h3>
+        </div>
+
+        <div className="p-4 space-y-3">
           <textarea
-            className="w-full border border-neutral-700 rounded-lg p-3 bg-neutral-800 text-gray-200"
-            placeholder="Apa yang kamu pikirkan?"
+            className="w-full border border-neutral-700 rounded-lg p-3 bg-neutral-800 text-gray-200 resize-none"
+            placeholder="What's on your mind?"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            rows={3}
+            rows={4}
           />
 
           {image && (
-            <img
-              src={URL.createObjectURL(image)}
-              alt=""
-              className="w-full mt-2 rounded-lg"
-            />
+            <div className="relative">
+              <img
+                src={URL.createObjectURL(image)}
+                alt="Preview"
+                className="w-full mt-2 rounded-lg max-h-60 object-cover"
+              />
+              <button
+                onClick={() => setImage(null)}
+                className="absolute top-2 right-2 bg-black/70 text-white rounded-full w-6 h-6 flex items-center justify-center"
+              >
+                ×
+              </button>
+            </div>
           )}
 
-          <div className="flex justify-between mt-3 items-center">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => setImage(e.target.files?.[0] || null)}
-              className="text-gray-300"
-            />
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setContent("");
-                  setImage(null);
-                }}
-                className="px-4 py-2 rounded-lg bg-neutral-700 hover:bg-neutral-600"
+          <div className="flex justify-between items-center">
+            <div className="flex space-x-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setImage(e.target.files?.[0] || null)}
+                className="hidden"
+                id="file-input"
+              />
+              <label
+                htmlFor="file-input"
+                className="px-3 py-2 bg-neutral-700 hover:bg-neutral-600 rounded-lg cursor-pointer text-sm"
               >
-                Batal
+                📷 Add Image
+              </label>
+            </div>
+
+            <div className="flex space-x-2">
+              <button
+                onClick={handleClose}
+                className="px-4 py-2 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm"
+              >
+                Cancel
               </button>
 
               <button
                 onClick={handleCreate}
-                disabled={loading}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-500"
+                disabled={loading || (!content && !image)}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
               >
                 {loading ? "Posting..." : "Post"}
               </button>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

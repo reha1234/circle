@@ -1,50 +1,85 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthProvider";
 import PrivateRoute from "./router/PrivateRoute";
 
-import FeedPage from "./pages/FeedPages";
-import Login from "./pages/LoginPages";
+// Public Pages (tanpa layout)
+import { LoginPages } from "./pages/LoginPages";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
+
+// App Pages (dengan CircleLayout)
+import FeedPages from "./pages/FeedPages";
+import ProfilePages from "./pages/ProfilePages";
+import Explore from "./pages/Explore";
+import Messages from "./pages/Messages";
+import Settings from "./pages/Settings";
+import ThreadDetail from "./features/posts/ThreadDetail";
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* PUBLIC ROUTES */}
-          <Route path="/login" element={<Login />} />
+          {/* PUBLIC ROUTES - Standalone design */}
+          <Route path="/login" element={<LoginPages />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/forgot" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
 
-          {/* PROTECTED ROUTES */}
+          {/* APP ROUTES - Dengan CircleLayout */}
           <Route
             path="/feed"
             element={
               <PrivateRoute>
-                <FeedPage />
+                <FeedPages />
               </PrivateRoute>
             }
           />
-
-          {/* HAPUS ROUTE FOLLOWINGFEED UNTUK SEMENTARA */}
-          {/* <Route
-            path="/following"
+          <Route
+            path="/profile"
             element={
               <PrivateRoute>
-                <FollowingFeed />
+                <ProfilePages />
               </PrivateRoute>
             }
-          /> */}
+          />
+          <Route
+            path="/explore"
+            element={
+              <PrivateRoute>
+                <Explore />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/messages"
+            element={
+              <PrivateRoute>
+                <Messages />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <PrivateRoute>
+                <Settings />
+              </PrivateRoute>
+            }
+          />
+          <Route path="/thread/:threadId" element={<ThreadDetail />} />
 
           {/* DEFAULT REDIRECT */}
           <Route path="/" element={<Navigate to="/feed" replace />} />
 
           {/* 404 FALLBACK */}
-          <Route path="*" element={<div>404 - Page Not Found</div>} />
+          <Route
+            path="*"
+            element={
+              <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center text-white">
+                404 - Page Not Found
+              </div>
+            }
+          />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

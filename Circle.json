@@ -1,180 +1,573 @@
 {
   "info": {
-    "_postman_id": "b9df8f40-5bc3-4d62-bc6f-11b7a9f0b451",
-    "name": "Circle App API",
+    "name": "Facebook Clone API",
+    "description": "Complete social media backend API with authentication, threads, replies, likes, follows, and file upload",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "item": [
-    {
-      "name": "Auth",
-      "item": [
-        {
-          "name": "Register",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Mahmuda Areha\",\n  \"username\": \"areha\",\n  \"email\": \"areha@example.com\",\n  \"password\": \"123456\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:4000/api/auth/register",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "auth", "register"]
-            }
-          }
-        },
-        {
-          "name": "Login",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"areha@example.com\",\n  \"password\": \"123456\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:4000/api/auth/login",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "auth", "login"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Posts",
-      "item": [
-        {
-          "name": "Get Global Feed",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://localhost:4000/api/posts",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "posts"]
-            }
-          }
-        },
-        {
-          "name": "Create Post",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"content\": \"Ini postingan pertama saya!\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:4000/api/posts",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "posts"]
-            }
-          }
-        },
-        {
-          "name": "Get Following Feed",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://localhost:4000/api/posts/following",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "posts", "following"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Comments",
-      "item": [
-        {
-          "name": "Create Comment",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"postId\": 1,\n  \"content\": \"Komentar pertama saya!\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:4000/api/comments",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "comments"]
-            }
-          }
-        },
-        {
-          "name": "Get Comments by Post ID",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://localhost:4000/api/comments/1",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "4000",
-              "path": ["api", "comments", "1"]
-            }
-          }
-        }
-      ]
-    }
-  ],
   "variable": [
     {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
       "key": "token",
-      "value": ""
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "threadId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 AUTHENTICATION",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"Test User\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/validate-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "validate-token"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💬 THREADS",
+      "item": [
+        {
+          "name": "Create Thread (Auth Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"This is my first thread! Hello world!\",\n  \"image\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/threads",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Threads (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/threads?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Thread by ID (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/threads/{{threadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads", "{{threadId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Threads (Auth Required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/threads/profile/my-threads",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads", "profile", "my-threads"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Thread (Auth Required)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"This thread has been updated!\",\n  \"image\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/threads/{{threadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads", "{{threadId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Thread (Auth Required)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/threads/{{threadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["threads", "{{threadId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💬 REPLIES",
+      "item": [
+        {
+          "name": "Create Reply (Auth Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"This is a reply to the thread!\",\n  \"image\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/replies/thread/{{threadId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["replies", "thread", "{{threadId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Replies by Thread (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/replies/thread/{{threadId}}?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["replies", "thread", "{{threadId}}"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "❤️ LIKES",
+      "item": [
+        {
+          "name": "Toggle Like/Unlike (Auth Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/likes/thread/{{threadId}}/toggle",
+              "host": ["{{baseUrl}}"],
+              "path": ["likes", "thread", "{{threadId}}", "toggle"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Check Like Status (Auth Required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/likes/thread/{{threadId}}/check",
+              "host": ["{{baseUrl}}"],
+              "path": ["likes", "thread", "{{threadId}}", "check"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Likes Count (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/likes/thread/{{threadId}}/count",
+              "host": ["{{baseUrl}}"],
+              "path": ["likes", "thread", "{{threadId}}", "count"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "👥 FOLLOW SYSTEM",
+      "item": [
+        {
+          "name": "Toggle Follow/Unfollow (Auth Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/follow/user/{{userId}}/toggle",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "user", "{{userId}}", "toggle"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Check Follow Status (Auth Required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/follow/user/{{userId}}/check",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "user", "{{userId}}", "check"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Followers (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/follow/user/{{userId}}/followers",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "user", "{{userId}}", "followers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Following (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/follow/user/{{userId}}/following",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "user", "{{userId}}", "following"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Suggested Users (Auth Required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/follow/profile/suggested",
+              "host": ["{{baseUrl}}"],
+              "path": ["follow", "profile", "suggested"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "👤 USER PROFILES",
+      "item": [
+        {
+          "name": "Get My Profile (Auth Required)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/profile/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "profile", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update My Profile (Auth Required)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Updated Name\",\n  \"bio\": \"This is my updated bio!\",\n  \"photo_profile\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/profile/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "profile", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password (Auth Required)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/password/change",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "password", "change"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search Users (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/search?q=test&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "search"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "test"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📁 FILE UPLOAD",
+      "item": [
+        {
+          "name": "Upload Single File (Auth Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/upload/single",
+              "host": ["{{baseUrl}}"],
+              "path": ["upload", "single"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete File (Auth Required)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/upload/file/filename.jpg",
+              "host": ["{{baseUrl}}"],
+              "path": ["upload", "file", "filename.jpg"]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

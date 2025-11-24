@@ -15,3 +15,18 @@ export interface Post {
   likes: number;
   comments: number;
 }
+
+export interface ThreadAPIResponse {
+  id: number;
+  content: string;
+  image?: string;
+  created_at: string;
+  user?: {
+    id: number;
+    username: string;
+    full_name: string;
+    photo_profile?: string;
+  };
+  likes: { id: number; user_id: number }[];
+  replies: { id: number }[];
+}
