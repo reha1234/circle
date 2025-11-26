@@ -64,13 +64,13 @@ export class UserService {
     return user;
   }
 
-  // UPDATE USER PROFILE
+  // UPDATE USER PROFILE dengan file handling
   static async updateUserProfile(
     userId: number,
     updateData: {
       full_name?: string;
       bio?: string;
-      photo_profile?: string;
+      photo_profile?: string | null;
     }
   ) {
     const { full_name, bio, photo_profile } = updateData;
@@ -83,13 +83,22 @@ export class UserService {
     if (!existingUser) {
       throw new AppError("User not found", 404);
     }
+
+    console.log("🔄 [SERVICE] Updating profile:", {
+      userId,
+      full_name,
+      bio,
+      photo_profile,
+      hasExistingPhoto: !!existingUser.photo_profile,
+    });
+
     // Jika ada photo_profile baru dan ada photo_profile lama, delete yang lama
     if (photo_profile && existingUser.photo_profile) {
       const oldFilename = FileUtils.getFilenameFromUrl(
         existingUser.photo_profile
       );
       if (oldFilename) {
-        // ✅ Check jika bukan null
+        console.log("🗑️ [SERVICE] Deleting old photo:", oldFilename);
         await FileUtils.deleteFileByFilename(oldFilename);
       }
     }
@@ -100,10 +109,11 @@ export class UserService {
         existingUser.photo_profile
       );
       if (oldFilename) {
-        // ✅ Check jika bukan null
+        console.log("🗑️ [SERVICE] Removing photo, deleting:", oldFilename);
         await FileUtils.deleteFileByFilename(oldFilename);
       }
     }
+
     const updatedUser = await prisma.users.update({
       where: { id: userId },
       data: {
@@ -121,9 +131,17 @@ export class UserService {
         bio: true,
         created_at: true,
         updated_at: true,
+        _count: {
+          select: {
+            threads: true,
+            followers: true,
+            following: true,
+          },
+        },
       },
     });
 
+    console.log("✅ [SERVICE] Profile updated successfully");
     return updatedUser;
   }
 

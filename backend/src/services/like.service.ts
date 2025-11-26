@@ -1,6 +1,6 @@
+// services/like.service.ts - FIXED VERSION
 import prisma from "../config/prisma";
 import { AppError } from "../utils/AppError";
-import { SocketService } from "../websocket/events";
 
 export class LikeService {
   // LIKE/UNLIKE THREAD
@@ -52,14 +52,6 @@ export class LikeService {
         },
       });
 
-      // Get updated likes count
-      const likesCount = await prisma.likes.count({
-        where: { thread_id: threadId },
-      });
-
-      // ✅ Emit WebSocket event untuk unlike
-      SocketService.emitThreadUnliked(threadId, userId, likesCount);
-
       return { liked: false, message: "Thread unliked" };
     } else {
       // LIKE - buat like baru
@@ -91,17 +83,6 @@ export class LikeService {
             },
           },
         },
-      });
-
-      // Get updated likes count
-      const likesCount = await prisma.likes.count({
-        where: { thread_id: threadId },
-      });
-
-      // ✅ Emit WebSocket event untuk like
-      SocketService.emitThreadLiked(threadId, {
-        ...like,
-        likesCount, // Include likes count dalam payload
       });
 
       return { liked: true, message: "Thread liked" };

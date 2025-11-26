@@ -92,47 +92,56 @@ export class SocketService {
   }
 
   // ───────── LIKE EVENTS ─────────
-
   static emitThreadLiked(threadId: number, likeData: any) {
     const io = this.getIO();
     if (!io) return;
 
-    io.to(`thread:${threadId}`).emit(SocketEvents.THREAD_LIKED, {
+    // ✅ BENAR - Structure sesuai dengan frontend expectation
+    const eventData = {
       threadId,
-      like: likeData,
-      likesCount: likeData.likesCount,
-    });
+      user: {
+        id: likeData.user_id,
+        username: likeData.user?.username || "",
+        full_name: likeData.user?.full_name || "",
+        photo_profile: likeData.user?.photo_profile || null,
+      },
+    };
 
-    if (likeData.user_id !== likeData.thread?.created_by) {
-      io.to(`user:${likeData.thread?.created_by}`).emit(
-        SocketEvents.NEW_NOTIFICATION,
-        {
-          type: "thread_liked",
-          threadId,
-          like: likeData,
-          message: `${likeData.user?.username} liked your thread`,
-        }
-      );
-    }
+    console.log(`🔴 [BE DEBUG] Emitting thread_liked:`, eventData);
 
-    console.log(`📢 Emitted thread_liked for thread ${threadId}`);
+    // ✅ PERBAIKI: KIRIM KE FEED JUGA!
+    io.to("feed").emit(SocketEvents.THREAD_LIKED, eventData);
+    io.to(`thread:${threadId}`).emit(SocketEvents.THREAD_LIKED, eventData);
+
+    console.log(
+      `📢 Emitted thread_liked for thread ${threadId} (to feed & thread room)`
+    );
   }
 
-  static emitThreadUnliked(
-    threadId: number,
-    userId: number,
-    likesCount: number
-  ) {
+  static emitThreadUnliked(threadId: number, userId: number, userData: any) {
     const io = this.getIO();
     if (!io) return;
 
-    io.to(`thread:${threadId}`).emit(SocketEvents.THREAD_UNLIKED, {
+    // ✅ BENAR - Structure sesuai dengan frontend expectation
+    const eventData = {
       threadId,
-      userId,
-      likesCount,
-    });
+      user: {
+        id: userId,
+        username: userData.username || "",
+        full_name: userData.full_name || "",
+        photo_profile: userData.photo_profile || null,
+      },
+    };
 
-    console.log(`📢 Emitted thread_unliked for thread ${threadId}`);
+    console.log(`🔴 [BE DEBUG] Emitting thread_unliked:`, eventData);
+
+    // ✅ PERBAIKI: KIRIM KE FEED JUGA!
+    io.to("feed").emit(SocketEvents.THREAD_UNLIKED, eventData);
+    io.to(`thread:${threadId}`).emit(SocketEvents.THREAD_UNLIKED, eventData);
+
+    console.log(
+      `📢 Emitted thread_unliked for thread ${threadId} (to feed & thread room)`
+    );
   }
 
   // ───────── FOLLOW EVENTS ─────────

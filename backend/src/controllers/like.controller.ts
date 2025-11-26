@@ -1,9 +1,11 @@
+// controllers/like.controller.ts - FIXED VERSION
 import { Request, Response } from "express";
 import { LikeService } from "../services/like.service";
 import { AppError } from "../utils/AppError";
+import { emitToThread, emitToFeed } from "../websocket/socket";
 
 export class LikeController {
-  // TOGGLE LIKE/UNLIKE
+  // TOGGLE LIKE/UNLIKE - DIPERBAIKI DENGAN SOCKET ID EXCLUSION
   static async toggleLike(req: Request, res: Response) {
     try {
       const threadId = parseInt(req.params.threadId);
@@ -13,13 +15,93 @@ export class LikeController {
         throw new AppError("Invalid thread ID", 400);
       }
 
+      console.log(
+        `🔄 [LikeController] Toggle like for thread ${threadId} by user ${userId}`
+      );
+
       const result = await LikeService.toggleLikeThread(userId, threadId);
+
+      // ⭐ GET UPDATED LIKES COUNT untuk socket events
+      const likesCountData = await LikeService.getLikesCount(threadId);
+      const likesCount = likesCountData.likesCount;
+
+      // User data untuk socket events
+      const userData = {
+        id: req.user!.id,
+        username: req.user!.username,
+        full_name: (req.user as any).full_name,
+        photo_profile: (req.user as any).photo_profile,
+      };
+
+      // ⭐ GET CLIENT SOCKET ID dari header
+      const clientSocketId = req.headers["socket-id"] as string;
+
+      console.log(`🔌 [LikeController] Client Socket ID: ${clientSocketId}`);
+
+      if (result.liked) {
+        // Like created
+        console.log(
+          `❤️ [LikeController] User ${userId} liked thread ${threadId}, emitting events...`
+        );
+
+        // Kirim event ke thread room (EXCLUDE user yang trigger)
+        emitToThread(
+          threadId,
+          "thread_liked",
+          {
+            threadId,
+            user: userData,
+            likesCount: likesCount,
+          },
+          clientSocketId
+        ); // ⭐ EXCLUDE SOCKET ID
+
+        // Kirim event ke feed room (EXCLUDE user yang trigger)
+        emitToFeed(
+          "thread_liked",
+          {
+            threadId,
+            user: userData,
+            likesCount: likesCount,
+          },
+          clientSocketId
+        ); // ⭐ EXCLUDE SOCKET ID
+      } else {
+        // Like removed
+        console.log(
+          `💔 [LikeController] User ${userId} unliked thread ${threadId}, emitting events...`
+        );
+
+        // Kirim event ke thread room (EXCLUDE user yang trigger)
+        emitToThread(
+          threadId,
+          "thread_unliked",
+          {
+            threadId,
+            user: userData,
+            likesCount: likesCount,
+          },
+          clientSocketId
+        ); // ⭐ EXCLUDE SOCKET ID
+
+        // Kirim event ke feed room (EXCLUDE user yang trigger)
+        emitToFeed(
+          "thread_unliked",
+          {
+            threadId,
+            user: userData,
+            likesCount: likesCount,
+          },
+          clientSocketId
+        ); // ⭐ EXCLUDE SOCKET ID
+      }
 
       res.json({
         ok: true,
         data: result,
       });
     } catch (err: any) {
+      console.error("❌ [LikeController] Error:", err);
       const statusCode = err.statusCode || 400;
       const message = err.message || "Failed to toggle like";
 

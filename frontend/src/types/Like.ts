@@ -1,4 +1,4 @@
-// src/types/Like.ts
+// FE/src/types/Like.ts - UPDATE VERSION
 export interface Like {
   id: number;
   user_id: number;
@@ -12,15 +12,25 @@ export interface Like {
   };
 }
 
-// Types untuk WebSocket events
+// Types untuk WebSocket events - UPDATE DENGAN LIKESCOUNT
 export interface ThreadLikedEvent {
   threadId: number;
-  like: Like;
-  likesCount: number;
+  user: {
+    id: number;
+    username: string;
+    full_name: string;
+    photo_profile?: string | null;
+  };
+  likesCount: number; // ✅ TAMBAHKAN INI
 }
 
 export interface ThreadUnlikedEvent {
   threadId: number;
-  userId: number;
-  likesCount: number;
+  user: {
+    id: number;
+    username: string;
+    full_name: string;
+    photo_profile?: string | null;
+  };
+  likesCount: number; // ✅ TAMBAHKAN INI
 }

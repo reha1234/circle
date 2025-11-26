@@ -1,4 +1,3 @@
-// src/types/User.ts
 export interface User {
   id: string;
   name: string;
@@ -13,4 +12,11 @@ export interface User {
   isVerified?: boolean;
   createdAt: string;
   updatedAt: string;
+  is_following?: boolean; // tambahkan untuk follow status
+}
+
+export interface EditProfileData {
+  name?: string;
+  bio?: string;
+  avatar?: string;
 }

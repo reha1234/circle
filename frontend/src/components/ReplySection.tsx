@@ -1,4 +1,4 @@
-// FE/src/components/ReplySection.tsx
+// FE/src/components/ReplySection.tsx - COMPLETE FIXED VERSION
 import React, { useState, useEffect } from "react";
 import type { Reply } from "../types/Reply";
 import { replyAPI } from "../api/reply";
@@ -90,15 +90,107 @@ export default function ReplySection({
   const getImageUrl = (imagePath: string | null | undefined) => {
     if (!imagePath) return null;
 
-    console.log("🖼️ Image path received:", imagePath); // 🔥 DEBUG
-
     if (imagePath.startsWith("http")) return imagePath;
 
-    // 🔥 CEK FORMAT IMAGE PATH DARI BACKEND
-    const imageUrl = `http://localhost:5000/uploads/${imagePath}`;
-    console.log("🖼️ Generated image URL:", imageUrl); // 🔥 DEBUG
+    // Handle berbagai format path
+    let cleanPath = imagePath;
+    if (imagePath.startsWith("/uploads/")) {
+      cleanPath = imagePath.replace("/uploads/", "");
+    }
+    if (imagePath.startsWith("uploads/")) {
+      cleanPath = imagePath.replace("uploads/", "");
+    }
 
-    return imageUrl;
+    return `http://localhost:5000/uploads/${cleanPath}`;
+  };
+
+  // ==========================
+  // 🔥 FUNCTION GET AVATAR URL - SIMPLIFIED & FIXED
+  // ==========================
+  const getAvatarUrl = (replyUser: Reply["user"]): string => {
+    // Pastikan user object ada dan valid
+    if (!replyUser || !replyUser.username) {
+      return `https://ui-avatars.com/api/?name=U&background=10b981&color=fff&size=40`;
+    }
+
+    // Debug structure user
+    console.log("🔍 [ReplySection] User structure:", {
+      id: replyUser.id,
+      username: replyUser.username,
+      full_name: replyUser.full_name,
+      photo_profile: replyUser.photo_profile,
+      has_photo: !!replyUser.photo_profile,
+      photo_type: typeof replyUser.photo_profile,
+    });
+
+    // Jika ada photo_profile dan valid
+    if (
+      replyUser.photo_profile &&
+      replyUser.photo_profile !== "null" &&
+      replyUser.photo_profile !== "undefined" &&
+      replyUser.photo_profile.trim() !== ""
+    ) {
+      const photoProfile = replyUser.photo_profile.trim();
+
+      // Jika sudah full URL
+      if (photoProfile.startsWith("http")) {
+        return photoProfile;
+      }
+
+      // Jika path relatif
+      if (photoProfile.startsWith("/")) {
+        return `http://localhost:5000${photoProfile}`;
+      }
+
+      // Jika hanya filename
+      return `http://localhost:5000/uploads/${photoProfile}`;
+    }
+
+    // Fallback ke initial avatar
+    const initial =
+      replyUser.full_name?.charAt(0) || replyUser.username.charAt(0) || "U";
+    return `https://ui-avatars.com/api/?name=${initial}&background=10b981&color=fff&size=40`;
+  };
+
+  // ==========================
+  // 🔥 LOAD REPLIES WITH BETTER DEBUGGING
+  // ==========================
+  const loadReplies = async () => {
+    try {
+      setLoading(true);
+      console.log("📥 [ReplySection] Loading replies for thread:", threadId);
+
+      const response = await replyAPI.getRepliesByThread(threadId);
+
+      console.log("📨 [ReplySection] API Response:", response);
+
+      if (response.ok && response.data) {
+        // Debug setiap reply
+        response.data.forEach((reply, index) => {
+          console.log(`🔍 [ReplySection] Reply ${index}:`, {
+            id: reply.id,
+            user: reply.user?.username,
+            has_avatar: !!reply.user?.photo_profile,
+            avatar_url: getAvatarUrl(reply.user),
+          });
+        });
+
+        setReplies(response.data);
+        console.log(
+          "✅ [ReplySection] Loaded",
+          response.data.length,
+          "replies"
+        );
+      } else {
+        console.error("❌ [ReplySection] Failed to load replies:", response);
+        setReplies([]);
+      }
+    } catch (err) {
+      console.error("❌ [ReplySection] Error loading replies:", err);
+      setReplies([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Load replies ketika modal dibuka
@@ -106,8 +198,10 @@ export default function ReplySection({
     if (isOpen) {
       loadReplies();
       socketService.joinThreadRoom(threadId);
+      console.log("🔌 [ReplySection] Joined thread room:", threadId);
     } else {
       socketService.leaveThreadRoom(threadId);
+      console.log("🔌 [ReplySection] Left thread room:", threadId);
     }
   }, [isOpen, threadId]);
 
@@ -115,6 +209,10 @@ export default function ReplySection({
   useEffect(() => {
     const handleNewReply = (data: NewReplyEvent) => {
       if (data.threadId === threadId) {
+        console.log(
+          "🔌 [ReplySection] New reply via WebSocket:",
+          data.reply.id
+        );
         setReplies((prev) => {
           if (prev.find((r) => r.id === data.reply.id)) return prev;
           return [...prev, data.reply];
@@ -124,6 +222,10 @@ export default function ReplySection({
 
     const handleReplyDeleted = (data: ReplyDeletedEvent) => {
       if (data.threadId === threadId) {
+        console.log(
+          "🔌 [ReplySection] Reply deleted via WebSocket:",
+          data.replyId
+        );
         setReplies((prev) => prev.filter((r) => r.id !== data.replyId));
       }
     };
@@ -136,20 +238,6 @@ export default function ReplySection({
       socketService.offReplyDeleted(handleReplyDeleted);
     };
   }, [threadId]);
-
-  const loadReplies = async () => {
-    try {
-      setLoading(true);
-      const response = await replyAPI.getRepliesByThread(threadId);
-      if (response.ok) {
-        setReplies(response.data);
-      }
-    } catch (err) {
-      console.error("Failed to load replies:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // ==========================
   // 🔥 HANDLE IMAGE UPLOAD
@@ -282,7 +370,7 @@ export default function ReplySection({
         ) as HTMLInputElement;
         if (fileInput) fileInput.value = "";
       } else {
-        console.error("❌ Failed to post reply:", response.error);
+        console.error("❌ Failed to post reply:", response);
 
         // 🔥 ROLLBACK OPTIMISTIC UPDATE JIKA GAGAL
         if (tempReply) {
@@ -291,7 +379,8 @@ export default function ReplySection({
           );
         }
 
-        alert(`Failed to post reply: ${response.error}`);
+        const errorMessage = "Failed to post reply";
+        alert(errorMessage);
       }
     } catch (err) {
       console.error("💥 Reply creation error:", err);
@@ -347,17 +436,35 @@ export default function ReplySection({
                     : "bg-neutral-800"
                 }`}
               >
-                <img
-                  src={
-                    reply.user.photo_profile ||
-                    `https://i.pravatar.cc/40?u=${reply.user.username}`
-                  }
-                  alt={reply.user.username}
-                  className="w-8 h-8 rounded-full"
-                />
-                <div className="flex-1">
-                  <div className="flex items-baseline space-x-2">
-                    <span className="font-semibold text-sm">
+                {/* ✅ FIX: Avatar dengan debug styling */}
+                <div className="flex-shrink-0">
+                  <img
+                    src={getAvatarUrl(reply.user)}
+                    alt={reply.user.username}
+                    className="w-8 h-8 rounded-full border-2 border-green-500" // ✅ Border hijau untuk debug
+                    onError={(e) => {
+                      console.error(
+                        "❌ Avatar failed to load for:",
+                        reply.user.username
+                      );
+                      const target = e.target as HTMLImageElement;
+                      const initial =
+                        reply.user.full_name?.charAt(0) ||
+                        reply.user.username?.charAt(0) ||
+                        "U";
+                      target.src = `https://ui-avatars.com/api/?name=${initial}&background=ff0000&color=fff&size=40`; // ✅ Background merah jika error
+                    }}
+                    onLoad={() => {
+                      console.log("✅ Avatar loaded for:", reply.user.username);
+                    }}
+                  />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  {" "}
+                  {/* ✅ Tambahkan min-w-0 untuk text overflow */}
+                  <div className="flex items-baseline space-x-2 flex-wrap">
+                    <span className="font-semibold text-sm text-white">
                       {reply.user.full_name}
                     </span>
                     <span className="text-xs text-gray-400">
@@ -373,8 +480,9 @@ export default function ReplySection({
                       </span>
                     )}
                   </div>
-                  <p className="text-gray-200 text-sm mt-1">{reply.content}</p>
-
+                  <p className="text-gray-200 text-sm mt-1 whitespace-pre-wrap break-words">
+                    {reply.content}
+                  </p>
                   {/* REPLY IMAGE */}
                   {reply.image && (
                     <div className="mt-2">
@@ -384,22 +492,18 @@ export default function ReplySection({
                         alt="Reply image"
                         onLoad={() =>
                           console.log(
-                            "✅ Image loaded:",
+                            "✅ Reply image loaded:",
                             getImageUrl(reply.image)
                           )
                         }
                         onError={(e) => {
                           console.error(
-                            "❌ Image failed to load:",
+                            "❌ Reply image failed to load:",
                             getImageUrl(reply.image)
                           );
-                          console.error("❌ Image element:", e.target);
+                          (e.target as HTMLImageElement).style.display = "none";
                         }}
                       />
-                      {/* 🔥 DEBUG INFO */}
-                      <div className="text-xs text-gray-500 mt-1">
-                        Image: {reply.image}
-                      </div>
                     </div>
                   )}
                 </div>
@@ -429,7 +533,7 @@ export default function ReplySection({
                 <img
                   src={imagePreview}
                   alt="preview"
-                  className="w-32 h-32 object-cover rounded-lg"
+                  className="w-32 h-32 object-cover rounded-lg border border-green-500" // ✅ Border hijau untuk debug
                 />
                 <button
                   type="button"
@@ -458,7 +562,7 @@ export default function ReplySection({
                   className={`cursor-pointer px-3 py-1 rounded-lg text-sm transition-colors flex items-center gap-2 ${
                     submitting
                       ? "bg-neutral-600 text-gray-400 cursor-not-allowed"
-                      : "bg-neutral-700 hover:bg-neutral-600"
+                      : "bg-neutral-700 hover:bg-neutral-600 text-white"
                   }`}
                 >
                   📷 Add Image

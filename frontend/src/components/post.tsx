@@ -1,39 +1,117 @@
-// FE/src/components/post.tsx - FINAL FIXED
+// src/components/post.tsx - FIXED AVATAR VERSION
 import React, { useState, useEffect } from "react";
 import type { Post } from "../types/Post";
-import type { ThreadLikedEvent, ThreadUnlikedEvent } from "../types/Like";
-import type { NewReplyEvent, ReplyDeletedEvent } from "../types/ReplyEvents";
 import { likeAPI } from "../api/like";
 import { useAuth } from "../hooks/useAuth";
-import { socketService } from "../services/socket.service";
 import ReplySection from "./ReplySection";
 import { useNavigate } from "react-router-dom";
+import { socketService } from "../services/socket.service";
+import type { ThreadLikedEvent, ThreadUnlikedEvent } from "../types/Like";
 
 interface Props {
   post: Post;
+  onLikeUpdate?: (postId: string, newLikeCount: number) => void;
 }
 
-export default function PostCard({ post }: Props) {
+export default function PostCard({ post, onLikeUpdate }: Props) {
   const navigate = useNavigate();
 
-  // Local state
+  // Local state untuk UI interactions
   const [isReplySectionOpen, setIsReplySectionOpen] = useState(false);
-  const [localReplies, setLocalReplies] = useState(post.comments);
-  const [localLikes, setLocalLikes] = useState(post.likes);
   const [isLiked, setIsLiked] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
+  const [currentLikes, setCurrentLikes] = useState(post.likes);
 
   const { user } = useAuth();
 
-  // --------------------------------------------------
-  // CHECK INITIAL LIKE STATUS
-  // --------------------------------------------------
+  // ============================================================================
+  // ✅ FIX: Function untuk get avatar URL yang konsisten
+  // ============================================================================
+  const getAvatarUrl = (author: Post["author"]): string => {
+    if (author.avatar) {
+      // Jika avatar sudah ada (dari mapping di parent component)
+      return author.avatar;
+    }
+
+    // Fallback ke initial-based avatar
+    const initial = author.name?.charAt(0) || author.username?.charAt(0) || "U";
+    return `https://ui-avatars.com/api/?name=${initial}&background=10b981&color=fff&size=40`;
+  };
+
+  // ============================================================================
+  // 🔥 SOCKET LISTENERS UNTUK REAL-TIME UPDATES DARI BROWSER LAIN
+  // ============================================================================
+  useEffect(() => {
+    console.log(
+      `🎴 [PostCard] Setting up socket listeners for post ${post.id}`
+    );
+
+    const handleThreadLiked = (data: ThreadLikedEvent) => {
+      if (data.threadId.toString() === post.id) {
+        console.log(
+          `❤️ [PostCard] Received like event for post ${post.id} from other user`,
+          data
+        );
+        setCurrentLikes(data.likesCount);
+
+        // Update like status jika user yang like adalah current user
+        if (data.user.id === user?.id) {
+          setIsLiked(true);
+        }
+
+        // Notify parent component
+        if (onLikeUpdate) {
+          onLikeUpdate(post.id, data.likesCount);
+        }
+      }
+    };
+
+    const handleThreadUnliked = (data: ThreadUnlikedEvent) => {
+      if (data.threadId.toString() === post.id) {
+        console.log(
+          `💔 [PostCard] Received unlike event for post ${post.id} from other user`,
+          data
+        );
+        setCurrentLikes(data.likesCount);
+
+        // Update like status jika user yang unlike adalah current user
+        if (data.user.id === user?.id) {
+          setIsLiked(false);
+        }
+
+        // Notify parent component
+        if (onLikeUpdate) {
+          onLikeUpdate(post.id, data.likesCount);
+        }
+      }
+    };
+
+    // Register socket listeners
+    socketService.onThreadLiked(handleThreadLiked);
+    socketService.onThreadUnliked(handleThreadUnliked);
+
+    return () => {
+      console.log(
+        `🎴 [PostCard] Cleaning up socket listeners for post ${post.id}`
+      );
+      socketService.offThreadLiked(handleThreadLiked);
+      socketService.offThreadUnliked(handleThreadUnliked);
+    };
+  }, [post.id, onLikeUpdate, user?.id]);
+
+  // Check initial like status
   useEffect(() => {
     const checkLikeStatus = async () => {
       if (!user) return;
       try {
         const res = await likeAPI.checkLike(Number(post.id));
-        if (res.ok) setIsLiked(res.data.liked);
+        if (res.ok) {
+          setIsLiked(res.data.liked);
+          console.log(
+            `🔍 [PostCard] Initial like status for post ${post.id}:`,
+            res.data.liked
+          );
+        }
       } catch (err) {
         console.error("Error checking like:", err);
       }
@@ -42,61 +120,9 @@ export default function PostCard({ post }: Props) {
     checkLikeStatus();
   }, [post.id, user]);
 
-  // --------------------------------------------------
-  // REAL-TIME REPLY UPDATE
-  // --------------------------------------------------
-  useEffect(() => {
-    const handleNewReply = (data: NewReplyEvent) => {
-      if (String(data.threadId) === String(post.id)) {
-        setLocalReplies((prev) => prev + 1);
-      }
-    };
-
-    const handleReplyDeleted = (data: ReplyDeletedEvent) => {
-      if (String(data.threadId) === String(post.id)) {
-        setLocalReplies((prev) => Math.max(0, prev - 1));
-      }
-    };
-
-    socketService.onNewReply(handleNewReply);
-    socketService.onReplyDeleted(handleReplyDeleted);
-
-    return () => {
-      socketService.offNewReply(handleNewReply);
-      socketService.offReplyDeleted(handleReplyDeleted);
-    };
-  }, [post.id]);
-
-  // --------------------------------------------------
-  // REAL-TIME LIKE UPDATE
-  // --------------------------------------------------
-  useEffect(() => {
-    const handleThreadLiked = (data: ThreadLikedEvent) => {
-      if (String(data.threadId) === String(post.id)) {
-        setLocalLikes(data.likesCount);
-        if (data.like.user_id === user?.id) setIsLiked(true);
-      }
-    };
-
-    const handleThreadUnliked = (data: ThreadUnlikedEvent) => {
-      if (String(data.threadId) === String(post.id)) {
-        setLocalLikes(data.likesCount);
-        if (data.userId === user?.id) setIsLiked(false);
-      }
-    };
-
-    socketService.onThreadLiked(handleThreadLiked);
-    socketService.onThreadUnliked(handleThreadUnliked);
-
-    return () => {
-      socketService.offThreadLiked(handleThreadLiked);
-      socketService.offThreadUnliked(handleThreadUnliked);
-    };
-  }, [post.id, user]);
-
-  // --------------------------------------------------
-  // LIKE TOGGLE
-  // --------------------------------------------------
+  // ============================================================================
+  // 🔥 LIKE HANDLER - OPTIMISTIC UPDATE + SOCKET
+  // ============================================================================
   const handleLikeToggle = async () => {
     if (!user) {
       alert("Please login to like posts");
@@ -107,30 +133,54 @@ export default function PostCard({ post }: Props) {
     try {
       setIsLiking(true);
 
-      const prevLiked = isLiked;
-      const prevLikes = localLikes;
+      console.log("🔄 [PostCard] Starting like toggle...", {
+        postId: post.id,
+        currentLikes: currentLikes,
+        currentIsLiked: isLiked,
+      });
 
-      // Optimistic UI update
-      const newLiked = !isLiked;
-      setIsLiked(newLiked);
-      setLocalLikes((l) => (newLiked ? l + 1 : Math.max(0, l - 1)));
+      // 🔥 OPTIMISTIC UPDATE
+      const newLikedState = !isLiked;
+      const newLikeCount = newLikedState
+        ? currentLikes + 1
+        : Math.max(0, currentLikes - 1);
 
+      setIsLiked(newLikedState);
+      setCurrentLikes(newLikeCount);
+
+      console.log("📡 [PostCard] Calling likeAPI.toggleLike...");
       const res = await likeAPI.toggleLike(Number(post.id));
-      if (!res.ok) {
-        // rollback
-        setIsLiked(prevLiked);
-        setLocalLikes(prevLikes);
+
+      console.log("✅ [PostCard] likeAPI response:", res);
+
+      if (res.ok) {
+        console.log("✅ [PostCard] Like action completed successfully");
+
+        // 🔥 NOTIFY PARENT COMPONENT
+        if (onLikeUpdate) {
+          onLikeUpdate(post.id, newLikeCount);
+        }
+      } else {
+        // 🔥 ROLLBACK jika gagal
+        console.log("❌ [PostCard] API returned error, rolling back...");
+        setIsLiked(!newLikedState);
+        setCurrentLikes(currentLikes);
+        alert("Failed to like post");
       }
     } catch (err) {
-      console.error("Like toggle error:", err);
+      console.error("❌ [PostCard] Like toggle error:", err);
+      // 🔥 ROLLBACK jika error
+      setIsLiked(!isLiked);
+      setCurrentLikes(currentLikes);
+      alert("Failed to like post");
     } finally {
       setIsLiking(false);
     }
   };
 
-  // --------------------------------------------------
-  // GO TO THREAD DETAIL
-  // --------------------------------------------------
+  // ============================================================================
+  // NAVIGATION HANDLERS
+  // ============================================================================
   const handleThreadClick = () => {
     navigate(`/thread/${post.id}`);
   };
@@ -145,9 +195,17 @@ export default function PostCard({ post }: Props) {
     setIsReplySectionOpen(true);
   };
 
-  // --------------------------------------------------
+  // ============================================================================
   // RENDER
-  // --------------------------------------------------
+  // ============================================================================
+  console.log("🎴 [PostCard] Rendering post:", {
+    id: post.id,
+    currentLikes: currentLikes,
+    isLiked: isLiked,
+    author: post.author.username,
+    avatar: getAvatarUrl(post.author), // ✅ Debug avatar URL
+  });
+
   return (
     <div className="p-4 bg-neutral-900 border border-neutral-800 rounded-xl space-y-3">
       {/* HEADER */}
@@ -156,11 +214,18 @@ export default function PostCard({ post }: Props) {
         onClick={handleThreadClick}
       >
         <img
-          src={
-            post.author.avatar || `https://i.pravatar.cc/50?u=${post.author.id}`
-          }
+          src={getAvatarUrl(post.author)} // ✅ Gunakan function yang konsisten
           alt={post.author.username}
           className="w-10 h-10 rounded-full"
+          onError={(e) => {
+            // Fallback jika image error
+            const target = e.target as HTMLImageElement;
+            const initial =
+              post.author.name?.charAt(0) ||
+              post.author.username?.charAt(0) ||
+              "U";
+            target.src = `https://ui-avatars.com/api/?name=${initial}&background=10b981&color=fff&size=40`;
+          }}
         />
 
         <div className="flex-1">
@@ -185,13 +250,17 @@ export default function PostCard({ post }: Props) {
             src={post.image}
             className="rounded-xl max-h-80 w-full object-cover mt-3"
             alt="Post image"
+            onError={(e) => {
+              // Hide image jika error loading
+              (e.target as HTMLImageElement).style.display = "none";
+            }}
           />
         )}
       </div>
 
       {/* INTERACTIONS */}
       <div className="flex justify-between text-sm text-gray-400 pt-2 border-t border-neutral-800">
-        {/* LIKE */}
+        {/* LIKE BUTTON */}
         <button
           onClick={handleLikeToggle}
           disabled={isLiking}
@@ -199,7 +268,7 @@ export default function PostCard({ post }: Props) {
             isLiked ? "text-red-500 hover:text-red-400" : "hover:text-green-300"
           } ${isLiking ? "opacity-50 cursor-not-allowed" : ""}`}
         >
-          {isLiked ? "❤️" : "🤍"} {localLikes}
+          {isLiked ? "❤️" : "🤍"} {currentLikes}
         </button>
 
         {/* REPLY BUTTON GROUP */}
@@ -217,7 +286,7 @@ export default function PostCard({ post }: Props) {
             className="flex items-center gap-1 hover:text-blue-300 transition p-2 rounded-lg hover:bg-neutral-800/50"
             title="View Replies"
           >
-            {localReplies > 0 ? `${localReplies} replies` : " Reply"}
+            {post.comments > 0 ? `${post.comments} replies` : " Reply"}
           </button>
         </div>
 

@@ -10,8 +10,13 @@ const api = axios.create({
 // Interceptor otomatis menambahkan token saat request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
+  console.log("🔐 [AXIOS] Token being attached:", token);
+  console.log("🔐 [AXIOS] Request URL:", config.url);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    console.log("🔐 [AXIOS] Authorization header set");
+  } else {
+    console.log("🔐 [AXIOS] No token found");
   }
 
   // DEBUG: Log setiap request

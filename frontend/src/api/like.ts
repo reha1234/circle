@@ -1,6 +1,7 @@
-// src/api/like.ts
+// src/api/like.ts - FIXED VERSION
 import api from "../lib/axios";
 import type { Thread } from "../types/Thread";
+import { socketService } from "../services/socket.service";
 
 // Define types untuk like responses
 export interface LikeUser {
@@ -50,7 +51,7 @@ export interface ThreadLikesResponse {
 
 export interface UserLikedThreadsResponse {
   ok: boolean;
-  data: Thread[]; // ✅ Thread array dari types/Thread
+  data: Thread[];
   pagination: {
     currentPage: number;
     totalPages: number;
@@ -61,10 +62,30 @@ export interface UserLikedThreadsResponse {
 }
 
 export const likeAPI = {
-  // Toggle like/unlike
-  toggleLike: async (threadId: number): Promise<LikeResponse> => {
-    const response = await api.post(`/likes/thread/${threadId}/toggle`);
-    return response.data;
+  // Toggle like/unlike - DIPERBAIKI DENGAN SOCKET ID
+  toggleLike: async (threadId: number) => {
+    console.log("📡 [likeAPI] toggleLike called for thread:", threadId);
+    try {
+      // ⭐ GET SOCKET ID dan kirim di header
+      const socketId = socketService.getSocketId();
+      console.log("🔌 [likeAPI] Socket ID:", socketId);
+
+      const response = await api.post(
+        `/likes/thread/${threadId}/toggle`,
+        {},
+        {
+          headers: {
+            "Socket-Id": socketId || "", // ⭐ KIRIM SOCKET ID DI HEADER
+          },
+        }
+      );
+
+      console.log("✅ [likeAPI] toggleLike response:", response);
+      return response.data;
+    } catch (error) {
+      console.error("❌ [likeAPI] toggleLike error:", error);
+      throw error;
+    }
   },
 
   // Check like status

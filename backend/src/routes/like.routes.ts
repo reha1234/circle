@@ -1,25 +1,28 @@
+// routes/like.routes.ts - UPDATE DENGAN MIDDLEWARE
 import { Router } from "express";
 import { LikeController } from "../controllers/like.controller";
 import { authenticate } from "../middlewares/auth.middleware";
+import { captureSocketId } from "../middlewares/socket.middleware";
 
 const router = Router();
 
 // PUBLIC ROUTES
-router.get("/thread/:threadId/count", LikeController.getLikesCount); // GET /likes/thread/1/count
-router.get("/thread/:threadId/users", LikeController.getThreadLikes); // GET /likes/thread/1/users
-router.get("/user/:userId/threads", LikeController.getUserLikedThreads); // GET /likes/user/1/threads
+router.get("/thread/:threadId/count", LikeController.getLikesCount);
+router.get("/thread/:threadId/users", LikeController.getThreadLikes);
+router.get("/user/:userId/threads", LikeController.getUserLikedThreads);
 
 // PROTECTED ROUTES
 router.post(
   "/thread/:threadId/toggle",
   authenticate,
+  captureSocketId, // ⭐ TAMBAH MIDDLEWARE INI
   LikeController.toggleLike
-); // POST /likes/thread/1/toggle
-router.get("/thread/:threadId/check", authenticate, LikeController.checkLike); // GET /likes/thread/1/check
+);
+router.get("/thread/:threadId/check", authenticate, LikeController.checkLike);
 router.get(
   "/profile/liked-threads",
   authenticate,
   LikeController.getUserLikedThreads
-); // GET /likes/profile/liked-threads
+);
 
 export default router;

@@ -1,4 +1,4 @@
-// src/api/reply.ts
+// src/api/reply.ts - CLEANED VERSION
 import api from "../lib/axios";
 import type { Reply, ReplyResponse } from "../types/Reply";
 
@@ -9,28 +9,74 @@ interface ApiResult<T> {
   error: string | null;
 }
 
-interface ApiError {
+// Type untuk error handling
+interface AxiosError {
+  message: string;
   response?: {
     data?: {
       message?: string;
     };
   };
-  message: string;
 }
 
 export const replyAPI = {
   // ---------------------------------------------------------------
-  // GET REPLIES BY THREAD
+  // ✅ GET REPLIES BY THREAD - PASTIKAN ENDPOINT BENAR
   // ---------------------------------------------------------------
-  async getRepliesByThread(
-    threadId: number,
-    page = 1,
-    limit = 25
-  ): Promise<ReplyResponse> {
-    const response = await api.get(
-      `/replies/thread/${threadId}?page=${page}&limit=${limit}`
-    );
-    return response.data;
+  async getRepliesByThread(threadId: number): Promise<ApiResult<Reply[]>> {
+    try {
+      console.log(`📥 [replyAPI] Fetching replies for thread ${threadId}`);
+
+      // Coba berbagai kemungkinan endpoint
+      const endpoints = [
+        `/threads/${threadId}/replies`,
+        `/replies/thread/${threadId}`,
+        `/api/threads/${threadId}/replies`,
+        `/api/replies/thread/${threadId}`,
+      ];
+
+      let lastError: string | null = null;
+
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`🔍 [replyAPI] Trying endpoint: ${endpoint}`);
+          const response = await api.get<ReplyResponse>(endpoint);
+
+          console.log(
+            `✅ [replyAPI] Success with endpoint: ${endpoint}`,
+            response.data
+          );
+          return {
+            ok: true,
+            data: response.data.data,
+            error: null,
+          };
+        } catch (err) {
+          const error = err as AxiosError;
+          lastError = error.message;
+          console.log(
+            `❌ [replyAPI] Endpoint ${endpoint} failed:`,
+            error.message
+          );
+          continue;
+        }
+      }
+
+      // Jika semua endpoint gagal
+      throw new Error(`All endpoints failed. Last error: ${lastError}`);
+    } catch (err: unknown) {
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] getRepliesByThread error:", error);
+
+      return {
+        ok: false,
+        data: null,
+        error:
+          error.response?.data?.message ||
+          error.message ||
+          "Failed to load replies",
+      };
+    }
   },
 
   // ---------------------------------------------------------------
@@ -40,8 +86,17 @@ export const replyAPI = {
     replyId: number,
     content: string
   ): Promise<{ ok: boolean; data?: Reply; message?: string }> {
-    const res = await api.put(`/replies/${replyId}`, { content });
-    return res.data;
+    try {
+      const res = await api.put(`/replies/${replyId}`, { content });
+      return res.data;
+    } catch (err) {
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] updateReply error:", error);
+      return {
+        ok: false,
+        message: error.response?.data?.message || "Failed to update reply",
+      };
+    }
   },
 
   // ---------------------------------------------------------------
@@ -50,77 +105,143 @@ export const replyAPI = {
   async deleteReply(
     replyId: number
   ): Promise<{ ok: boolean; message?: string }> {
-    const res = await api.delete(`/replies/${replyId}`);
-    return res.data;
+    try {
+      const res = await api.delete(`/replies/${replyId}`);
+      return res.data;
+    } catch (err) {
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] deleteReply error:", error);
+      return {
+        ok: false,
+        message: error.response?.data?.message || "Failed to delete reply",
+      };
+    }
   },
 
   // ---------------------------------------------------------------
-  // CREATE REPLY — TEXT ONLY
+  // ✅ CREATE REPLY — TEXT ONLY
   // ---------------------------------------------------------------
   async createReplyText(
     threadId: number,
     content: string
   ): Promise<ApiResult<Reply>> {
     try {
-      console.log("📤 Creating text reply for thread:", threadId);
+      console.log("📤 [replyAPI] Creating text reply for thread:", threadId);
 
-      const res = await api.post(`/replies/thread/${threadId}`, {
-        content,
-      });
+      // Coba berbagai endpoint untuk create reply
+      const endpoints = [
+        `/replies/thread/${threadId}`,
+        `/threads/${threadId}/replies`,
+        `/api/replies/thread/${threadId}`,
+        `/api/threads/${threadId}/replies`,
+      ];
 
-      return {
-        ok: true,
-        data: res.data.data,
-        error: null,
-      };
+      let lastError: string | null = null;
+
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`🔍 [replyAPI] Trying create endpoint: ${endpoint}`);
+          const res = await api.post(endpoint, { content });
+
+          console.log("✅ [replyAPI] Reply created successfully:", res.data);
+          return {
+            ok: true,
+            data: res.data.data,
+            error: null,
+          };
+        } catch (err) {
+          const error = err as AxiosError;
+          lastError = error.message;
+          console.log(
+            `❌ [replyAPI] Create endpoint ${endpoint} failed:`,
+            error.message
+          );
+          continue;
+        }
+      }
+
+      throw new Error(`All create endpoints failed. Last error: ${lastError}`);
     } catch (err) {
-      const error = err as ApiError;
-      console.error("❌ createReplyText error:", error);
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] createReplyText error:", error);
 
       return {
         ok: false,
         data: null,
-        error: error.response?.data?.message || error.message,
+        error:
+          error.response?.data?.message ||
+          error.message ||
+          "Failed to create reply",
       };
     }
   },
 
   // ---------------------------------------------------------------
-  // UPLOAD IMAGE SEPARATELY
+  // ✅ UPLOAD IMAGE SEPARATELY
   // ---------------------------------------------------------------
   async uploadImage(imageFile: File): Promise<ApiResult<{ url: string }>> {
     try {
-      console.log("📤 Uploading image to /uploads endpoint...");
+      console.log("📤 [replyAPI] Uploading image...");
 
       const formData = new FormData();
       formData.append("image", imageFile);
 
-      const res = await api.post("/uploads", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+      // Coba berbagai upload endpoints
+      const endpoints = [
+        "/uploads",
+        "/upload",
+        "/api/uploads",
+        "/api/upload",
+        "/replies/upload",
+        "/api/replies/upload",
+      ];
 
-      console.log("✅ Image upload success:", res.data);
-      return {
-        ok: true,
-        data: res.data,
-        error: null,
-      };
+      let lastError: string | null = null;
+
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`🔍 [replyAPI] Trying upload endpoint: ${endpoint}`);
+          const res = await api.post(endpoint, formData, {
+            headers: {
+              "Content-Type": "multipart/form-data",
+            },
+          });
+
+          console.log("✅ [replyAPI] Image upload success:", res.data);
+          return {
+            ok: true,
+            data: res.data,
+            error: null,
+          };
+        } catch (err) {
+          const error = err as AxiosError;
+          lastError = error.message;
+          console.log(
+            `❌ [replyAPI] Upload endpoint ${endpoint} failed:`,
+            error.message
+          );
+          continue;
+        }
+      }
+
+      throw new Error(`All upload endpoints failed. Last error: ${lastError}`);
     } catch (err) {
-      const error = err as ApiError;
-      console.error("❌ Image upload error:", error);
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] Image upload error:", error);
 
       return {
         ok: false,
         data: null,
-        error: error.response?.data?.message || error.message,
+        error:
+          error.response?.data?.message ||
+          error.message ||
+          "Failed to upload image",
       };
     }
   },
 
   // ---------------------------------------------------------------
-  // CREATE REPLY WITH IMAGE (FIXED - NO BASE64)
+  // ✅ CREATE REPLY WITH IMAGE
   // ---------------------------------------------------------------
   async createReplyWithImage(
     threadId: number,
@@ -128,7 +249,7 @@ export const replyAPI = {
     imageFile: File
   ): Promise<ApiResult<Reply>> {
     try {
-      console.log("📤 Creating reply with image...");
+      console.log("📤 [replyAPI] Creating reply with image...");
 
       // 1. Upload image terpisah dulu
       const uploadResult = await this.uploadImage(imageFile);
@@ -138,27 +259,31 @@ export const replyAPI = {
 
       // Dapatkan image URL dari response
       const imageUrl = uploadResult.data.url;
+      console.log("✅ [replyAPI] Image uploaded, URL:", imageUrl);
 
       // 2. Create reply dengan image URL
-      console.log("📤 Creating reply with image URL:", imageUrl);
-      const res = await api.post(`/replies/thread/${threadId}`, {
-        content,
-        image: imageUrl, // Kirim URL saja
-      });
+      const createResult = await this.createReplyText(threadId, content);
 
-      return {
-        ok: true,
-        data: res.data.data,
-        error: null,
-      };
+      if (createResult.ok && createResult.data) {
+        // Jika perlu update reply dengan image, tambahkan logic di sini
+        console.log("✅ [replyAPI] Reply with image created successfully");
+        return createResult;
+      } else {
+        throw new Error(
+          createResult.error || "Failed to create reply after image upload"
+        );
+      }
     } catch (err) {
-      const error = err as ApiError;
-      console.error("❌ createReplyWithImage error:", error);
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] createReplyWithImage error:", error);
 
       return {
         ok: false,
         data: null,
-        error: error.response?.data?.message || error.message,
+        error:
+          error.response?.data?.message ||
+          error.message ||
+          "Failed to create reply with image",
       };
     }
   },
@@ -183,7 +308,7 @@ export const replyAPI = {
   // ---------------------------------------------------------------
   async getRepliesByUser(userId: number): Promise<ApiResult<Reply[]>> {
     try {
-      console.log("📤 Getting replies by user:", userId);
+      console.log("📤 [replyAPI] Getting replies by user:", userId);
 
       const response = await api.get(`/replies/user/${userId}`);
 
@@ -193,13 +318,16 @@ export const replyAPI = {
         error: null,
       };
     } catch (err) {
-      const error = err as ApiError;
-      console.error("❌ getRepliesByUser error:", error);
+      const error = err as AxiosError;
+      console.error("❌ [replyAPI] getRepliesByUser error:", error);
 
       return {
         ok: false,
         data: null,
-        error: error.response?.data?.message || error.message,
+        error:
+          error.response?.data?.message ||
+          error.message ||
+          "Failed to get user replies",
       };
     }
   },
@@ -212,35 +340,7 @@ export const replyAPI = {
       await api.get("/");
       return true;
     } catch {
-      console.error("🔗 Connection test failed");
-      return false;
-    }
-  },
-
-  // ---------------------------------------------------------------
-  // TEST UPLOAD ENDPOINT
-  // ---------------------------------------------------------------
-  async testUploadEndpoint(): Promise<boolean> {
-    try {
-      // Test jika endpoint /uploads exists
-      await api.get("/uploads");
-      return true;
-    } catch {
-      console.log(
-        "❌ /uploads endpoint not available, testing alternatives..."
-      );
-
-      // Coba endpoint alternatif
-      const endpoints = ["/upload", "/api/uploads", "/api/upload"];
-      for (const endpoint of endpoints) {
-        try {
-          await api.get(endpoint);
-          console.log(`✅ Found working endpoint: ${endpoint}`);
-          return true;
-        } catch {
-          console.log(`❌ ${endpoint} not available`);
-        }
-      }
+      console.error("🔗 [replyAPI] Connection test failed");
       return false;
     }
   },

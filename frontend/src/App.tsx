@@ -1,6 +1,10 @@
+// src/App.tsx - DIPERBAIKI
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthProvider";
 import PrivateRoute from "./router/PrivateRoute";
+import { useEffect } from "react";
+import { useAuth } from "./hooks/useAuth";
+import { socketService } from "./services/socket.service";
 
 // Public Pages (tanpa layout)
 import { LoginPages } from "./pages/LoginPages";
@@ -14,11 +18,52 @@ import Explore from "./pages/Explore";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
 import ThreadDetail from "./features/posts/ThreadDetail";
+import ErrorBoundary from "./components/ErrorBoundary";
+
+// Socket Initialization Component
+function SocketInitializer() {
+  const { user, token } = useAuth();
+
+  useEffect(() => {
+    if (token && user) {
+      console.log("🔌 [App] Setting up WebSocket connection...", {
+        user: user.username,
+        hasToken: !!token,
+      });
+
+      try {
+        socketService.connect(token);
+
+        // Join global rooms
+        setTimeout(() => {
+          socketService.joinFeedRoom();
+          console.log("🔌 [App] Joined feed room");
+        }, 1000);
+      } catch (error) {
+        console.error("❌ [App] WebSocket connection failed:", error);
+      }
+
+      return () => {
+        console.log("🔌 [App] Cleaning up WebSocket...");
+        socketService.leaveFeedRoom();
+        socketService.disconnect();
+      };
+    } else {
+      console.log("🔌 [App] No user/token, disconnecting WebSocket...");
+      socketService.disconnect();
+    }
+  }, [token, user]);
+
+  return null;
+}
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        {/* Socket Initializer */}
+        <SocketInitializer />
+
         <Routes>
           {/* PUBLIC ROUTES - Standalone design */}
           <Route path="/login" element={<LoginPages />} />
@@ -38,7 +83,19 @@ function App() {
             path="/profile"
             element={
               <PrivateRoute>
-                <ProfilePages />
+                <ErrorBoundary>
+                  <ProfilePages />
+                </ErrorBoundary>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/:username"
+            element={
+              <PrivateRoute>
+                <ErrorBoundary>
+                  <ProfilePages />
+                </ErrorBoundary>
               </PrivateRoute>
             }
           />
@@ -66,7 +123,14 @@ function App() {
               </PrivateRoute>
             }
           />
-          <Route path="/thread/:threadId" element={<ThreadDetail />} />
+          <Route
+            path="/thread/:threadId"
+            element={
+              <PrivateRoute>
+                <ThreadDetail />
+              </PrivateRoute>
+            }
+          />
 
           {/* DEFAULT REDIRECT */}
           <Route path="/" element={<Navigate to="/feed" replace />} />

@@ -1,7 +1,7 @@
-//user.controller
 import { Request, Response } from "express";
 import { UserService } from "../services/user.service";
 import { AppError } from "../utils/AppError";
+import { FileUtils } from "../utils/file.utils";
 
 export class UserController {
   // GET USER PROFILE BY ID
@@ -81,11 +81,24 @@ export class UserController {
     }
   }
 
-  // UPDATE MY PROFILE
+  // UPDATE MY PROFILE dengan file upload support
   static async updateMyProfile(req: Request, res: Response) {
     try {
       const userId = req.user!.id;
-      const { full_name, bio, photo_profile } = req.body;
+
+      console.log("📦 [BACKEND] Received FormData:", req.body);
+      console.log("📁 [BACKEND] Received file:", req.file);
+
+      // Handle FormData fields
+      const { full_name, bio } = req.body;
+      let photo_profile = null;
+
+      // Handle uploaded file
+      if (req.file) {
+        // Generate URL untuk file yang diupload
+        photo_profile = `/uploads/${req.file.filename}`;
+        console.log("🖼️ [BACKEND] New photo profile:", photo_profile);
+      }
 
       // Validasi input
       if (full_name && full_name.trim().length === 0) {
@@ -93,8 +106,8 @@ export class UserController {
       }
 
       const updatedUser = await UserService.updateUserProfile(userId, {
-        full_name,
-        bio,
+        full_name: full_name?.trim(),
+        bio: bio?.trim(),
         photo_profile,
       });
 
@@ -106,6 +119,11 @@ export class UserController {
     } catch (err: any) {
       const statusCode = err.statusCode || 400;
       const message = err.message || "Failed to update profile";
+
+      // Delete file jika upload gagal
+      if (req.file) {
+        await FileUtils.deleteFileByFilename(req.file.filename);
+      }
 
       res.status(statusCode).json({
         ok: false,

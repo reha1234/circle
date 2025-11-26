@@ -2,7 +2,7 @@
 import api from "../lib/axios";
 import type { Thread, ThreadResponse } from "../types/Thread";
 
-// Standard return type
+// Standard return structure
 interface ApiResult<T> {
   ok: boolean;
   data: T | null;
@@ -64,9 +64,7 @@ export const threadAPI = {
         formData.append("image", image);
 
         response = await api.post("/threads", formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
+          headers: { "Content-Type": "multipart/form-data" },
         });
       } else {
         response = await api.post("/threads", { content });
@@ -79,6 +77,7 @@ export const threadAPI = {
       };
     } catch (err) {
       const error = err as ApiError;
+
       return {
         ok: false,
         data: null,
@@ -92,8 +91,6 @@ export const threadAPI = {
   // ---------------------------------------------------------------
   async getUserThreads(userId: number): Promise<ApiResult<Thread[]>> {
     try {
-      console.log("📤 Getting threads by user:", userId);
-
       const response = await api.get(`/threads/user/${userId}`);
 
       return {
@@ -103,7 +100,6 @@ export const threadAPI = {
       };
     } catch (err) {
       const error = err as ApiError;
-      console.error("❌ getUserThreads error:", error);
 
       return {
         ok: false,
@@ -132,5 +128,25 @@ export const threadAPI = {
   ): Promise<{ ok: boolean; message?: string }> {
     const res = await api.delete(`/threads/${threadId}`);
     return res.data;
+  },
+
+  // ---------------------------------------------------------------
+  // LIKE THREAD
+  // ---------------------------------------------------------------
+  async likeThread(
+    threadId: number
+  ): Promise<{ ok: boolean; message?: string }> {
+    const { data } = await api.post(`/threads/${threadId}/like`);
+    return data;
+  },
+
+  // ---------------------------------------------------------------
+  // UNLIKE THREAD
+  // ---------------------------------------------------------------
+  async unlikeThread(
+    threadId: number
+  ): Promise<{ ok: boolean; message?: string }> {
+    const { data } = await api.post(`/threads/${threadId}/unlike`);
+    return data;
   },
 };

@@ -1,4 +1,4 @@
-// FE/src/types/Reply.ts
+// types/Reply.ts
 export interface Reply {
   id: number;
   content: string;
@@ -6,6 +6,7 @@ export interface Reply {
   created_at: string;
   user_id: number;
   thread_id: number;
+
   user: {
     id: number;
     username: string;
@@ -14,9 +15,12 @@ export interface Reply {
   };
 }
 
+// ✅ TAMBAHKAN ERROR PROPERTY
 export interface ReplyResponse {
   ok: boolean;
   data: Reply[];
+  error?: string | null; // ✅ TAMBAHKAN INI
+  message?: string;
   pagination?: {
     currentPage: number;
     totalPages: number;
@@ -30,4 +34,5 @@ export interface CreateReplyResponse {
   ok: boolean;
   data: Reply;
   message?: string;
+  error?: string | null; // ✅ TAMBAHKAN INI
 }

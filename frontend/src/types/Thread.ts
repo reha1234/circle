@@ -1,4 +1,4 @@
-// FE/src/types/Thread.ts - FIXED VERSION
+// FE/src/types/Thread.ts
 import type { Reply } from "./Reply";
 import type { Like } from "./Like";
 
@@ -10,23 +10,25 @@ export interface Thread {
   created_by?: number;
   updated_at?: string;
   number_of_replies?: number;
-  user_id?: number;
-  user?: {
+
+  user_id: number;
+  user: {
     id: number;
     username: string;
     full_name: string;
     photo_profile?: string | null;
     bio?: string | null;
   };
-  likes?: Like[];
-  replies?: Reply[];
-  _count?: {
+
+  likes: Like[];
+  replies: Reply[];
+
+  _count: {
     likes: number;
     replies: number;
   };
 }
 
-// ✅ Response untuk multiple threads
 export interface ThreadResponse {
   ok: boolean;
   data: Thread[];
@@ -40,7 +42,6 @@ export interface ThreadResponse {
   };
 }
 
-// ✅ Response untuk single thread
 export interface CreateThreadResponse {
   ok: boolean;
   data: Thread;
